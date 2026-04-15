@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Layout Generator — Active Users Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f0f2f5; color: #1a1a2e; }
+
+  header {
+    background: #1a1a2e;
+    color: white;
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  header h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.3px; }
+  header span { font-size: 13px; opacity: 0.6; }
+
+  .filter-bar {
+    background: white;
+    padding: 12px 32px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid #e5e7eb;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .filter-bar label { font-size: 13px; color: #6b7280; font-weight: 500; margin-right: 4px; }
+  .filter-btn {
+    padding: 6px 16px;
+    border-radius: 20px;
+    border: 1.5px solid #e5e7eb;
+    background: white;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    color: #374151;
+    transition: all 0.15s;
+  }
+  .filter-btn:hover { border-color: #6366f1; color: #6366f1; }
+  .filter-btn.active { background: #6366f1; border-color: #6366f1; color: white; }
+
+  .main { padding: 24px 32px; max-width: 1400px; margin: 0 auto; }
+
+  /* KPI Cards */
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+  .kpi-card {
+    background: white;
+    border-radius: 12px;
+    padding: 20px 24px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    border-left: 4px solid transparent;
+  }
+  .kpi-card.blue  { border-left-color: #6366f1; }
+  .kpi-card.green { border-left-color: #10b981; }
+  .kpi-card.amber { border-left-color: #f59e0b; }
+  .kpi-card.red   { border-left-color: #ef4444; }
+  .kpi-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: #9ca3af; font-weight: 600; margin-bottom: 8px; }
+  .kpi-value { font-size: 32px; font-weight: 700; color: #111827; line-height: 1; }
+  .kpi-sub { font-size: 12px; color: #9ca3af; margin-top: 6px; }
+
+  /* Charts row */
+  .charts-row { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 24px; }
+  .chart-card {
+    background: white;
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .chart-card h3 { font-size: 14px; font-weight: 600; color: #374151; margin-bottom: 16px; }
+  .chart-wrap { position: relative; }
+
+  /* Company breakdown */
+  .bottom-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+
+  /* User table */
+  .table-card {
+    background: white;
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .table-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .table-header h3 { font-size: 14px; font-weight: 600; color: #374151; }
+  .search-input {
+    padding: 7px 12px;
+    border: 1.5px solid #e5e7eb;
+    border-radius: 8px;
+    font-size: 13px;
+    width: 220px;
+    outline: none;
+  }
+  .search-input:focus { border-color: #6366f1; }
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    text-align: left;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #9ca3af;
+    font-weight: 600;
+    padding: 8px 12px;
+    border-bottom: 1px solid #f3f4f6;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+  }
+  th:hover { color: #6366f1; }
+  th.sorted { color: #6366f1; }
+  td {
+    padding: 10px 12px;
+    font-size: 13px;
+    border-bottom: 1px solid #f9fafb;
+    vertical-align: middle;
+  }
+  tr:hover td { background: #fafbff; }
+  tr:last-child td { border-bottom: none; }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .badge-high   { background: #d1fae5; color: #065f46; }
+  .badge-mid    { background: #fef3c7; color: #92400e; }
+  .badge-low    { background: #f3f4f6; color: #6b7280; }
+  .badge-new    { background: #ede9fe; color: #4c1d95; }
+  .export-rate  { font-size: 11px; color: #9ca3af; }
+  .last-seen-recent { color: #10b981; font-weight: 500; }
+  .last-seen-old    { color: #ef4444; }
+  .no-results { text-align: center; padding: 40px; color: #9ca3af; font-size: 14px; }
+
+  .pagination { display: flex; justify-content: center; gap: 8px; padding-top: 16px; }
+  .page-btn {
+    padding: 5px 10px; border-radius: 6px; border: 1.5px solid #e5e7eb;
+    background: white; cursor: pointer; font-size: 13px; color: #374151;
+  }
+  .page-btn.active { background: #6366f1; border-color: #6366f1; color: white; }
+  .page-btn:hover:not(.active) { border-color: #6366f1; color: #6366f1; }
+
+  footer { text-align: center; padding: 24px; font-size: 12px; color: #9ca3af; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Layout Generator — Active Users</h1>
+  <span id="header-range">Last 30 days · as of April 15, 2026</span>
+</header>
+
+<div class="filter-bar">
+  <label>Period:</label>
+  <button class="filter-btn active" data-days="30">Last 30 days</button>
+  <button class="filter-btn" data-days="60">Last 60 days</button>
+  <button class="filter-btn" data-days="90">Last 90 days</button>
+</div>
+
+<div class="main">
+
+  <!-- KPI Cards -->
+  <div class="kpi-grid">
+    <div class="kpi-card blue">
+      <div class="kpi-label">Active Users</div>
+      <div class="kpi-value" id="kpi-users">—</div>
+      <div class="kpi-sub">unique users with LADA activity</div>
+    </div>
+    <div class="kpi-card green">
+      <div class="kpi-label">Layouts Generated</div>
+      <div class="kpi-value" id="kpi-gen">—</div>
+      <div class="kpi-sub" id="kpi-gen-sub">avg per active user</div>
+    </div>
+    <div class="kpi-card amber">
+      <div class="kpi-label">Layouts Exported</div>
+      <div class="kpi-value" id="kpi-exp">—</div>
+      <div class="kpi-sub" id="kpi-exp-rate">export rate</div>
+    </div>
+    <div class="kpi-card red">
+      <div class="kpi-label">Generation Failures</div>
+      <div class="kpi-value" id="kpi-fail">—</div>
+      <div class="kpi-sub" id="kpi-fail-rate">failure rate</div>
+    </div>
+  </div>
+
+  <!-- Trend + Company donut -->
+  <div class="charts-row">
+    <div class="chart-card">
+      <h3>Daily Activity Trend</h3>
+      <div class="chart-wrap" style="height:220px">
+        <canvas id="trendChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <h3>Users by Company</h3>
+      <div class="chart-wrap" style="height:220px">
+        <canvas id="companyChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom row: top users bar + activity heatmap proxy -->
+  <div class="bottom-row">
+    <div class="chart-card">
+      <h3>Top 10 Users by Layouts Generated</h3>
+      <div class="chart-wrap" style="height:240px">
+        <canvas id="topUsersChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <h3>Engagement Breakdown</h3>
+      <div class="chart-wrap" style="height:240px">
+        <canvas id="engagementChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- User Table -->
+  <div class="table-card">
+    <div class="table-header">
+      <h3>User List <span id="table-count" style="color:#9ca3af; font-weight:400"></span></h3>
+      <input class="search-input" id="searchInput" type="text" placeholder="Search name, email, company…">
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th data-col="name">Name</th>
+          <th data-col="company">Company</th>
+          <th data-col="generations" class="sorted">Generations ↓</th>
+          <th data-col="exports">Exports</th>
+          <th data-col="failures">Failures</th>
+          <th data-col="engagement">Engagement</th>
+          <th data-col="first_seen">First Seen</th>
+          <th data-col="last_seen">Last Active</th>
+        </tr>
+      </thead>
+      <tbody id="userTableBody"></tbody>
+    </table>
+    <div class="pagination" id="pagination"></div>
+  </div>
+
+</div>
+
+<footer>Data source: Athena · user_actions.actions · environment=prod · LADA events</footer>
+
+<script>
+// ─── RAW DATA (90 days) ───────────────────────────────────────────────────────
+
+const DAILY = [
+  {dt:"2026-01-15",users:10,gen:34,exp:0,fail:0},
+  {dt:"2026-01-16",users:10,gen:72,exp:8,fail:1},
+  {dt:"2026-01-17",users:1,gen:0,exp:0,fail:0},
+  {dt:"2026-01-18",users:1,gen:0,exp:0,fail:0},
+  {dt:"2026-01-19",users:5,gen:41,exp:3,fail:0},
+  {dt:"2026-01-20",users:8,gen:35,exp:2,fail:1},
+  {dt:"2026-01-21",users:8,gen:119,exp:6,fail:1},
+  {dt:"2026-01-22",users:10,gen:377,exp:2,fail:3},
+  {dt:"2026-01-23",users:8,gen:122,exp:3,fail:0},
+  {dt:"2026-01-24",users:1,gen:0,exp:0,fail:0},
+  {dt:"2026-01-26",users:8,gen:8,exp:2,fail:0},
+  {dt:"2026-01-27",users:17,gen:198,exp:7,fail:0},
+  {dt:"2026-01-28",users:19,gen:238,exp:6,fail:39},
+  {dt:"2026-01-29",users:16,gen:283,exp:6,fail:1},
+  {dt:"2026-01-30",users:14,gen:152,exp:4,fail:2},
+  {dt:"2026-02-02",users:6,gen:66,exp:0,fail:0},
+  {dt:"2026-02-03",users:11,gen:184,exp:14,fail:3},
+  {dt:"2026-02-04",users:9,gen:45,exp:0,fail:0},
+  {dt:"2026-02-05",users:12,gen:119,exp:6,fail:3},
+  {dt:"2026-02-06",users:14,gen:267,exp:4,fail:1},
+  {dt:"2026-02-07",users:1,gen:0,exp:0,fail:0},
+  {dt:"2026-02-09",users:14,gen:79,exp:4,fail:0},
+  {dt:"2026-02-10",users:17,gen:344,exp:13,fail:1},
+  {dt:"2026-02-11",users:16,gen:127,exp:8,fail:1},
+  {dt:"2026-02-12",users:10,gen:75,exp:0,fail:0},
+  {dt:"2026-02-13",users:11,gen:129,exp:4,fail:6},
+  {dt:"2026-02-16",users:11,gen:657,exp:5,fail:13},
+  {dt:"2026-02-17",users:9,gen:279,exp:5,fail:0},
+  {dt:"2026-02-18",users:13,gen:97,exp:6,fail:0},
+  {dt:"2026-02-19",users:15,gen:171,exp:1,fail:0},
+  {dt:"2026-02-20",users:7,gen:21,exp:0,fail:0},
+  {dt:"2026-02-23",users:14,gen:80,exp:6,fail:0},
+  {dt:"2026-02-24",users:19,gen:286,exp:13,fail:0},
+  {dt:"2026-02-25",users:10,gen:111,exp:4,fail:4},
+  {dt:"2026-02-26",users:11,gen:98,exp:4,fail:0},
+  {dt:"2026-02-27",users:10,gen:161,exp:17,fail:1},
+  {dt:"2026-03-02",users:8,gen:189,exp:0,fail:0},
+  {dt:"2026-03-03",users:11,gen:379,exp:15,fail:6},
+  {dt:"2026-03-04",users:11,gen:205,exp:6,fail:0},
+  {dt:"2026-03-05",users:11,gen:108,exp:2,fail:0},
+  {dt:"2026-03-06",users:16,gen:170,exp:8,fail:1},
+  {dt:"2026-03-07",users:1,gen:0,exp:0,fail:0},
+  {dt:"2026-03-09",users:14,gen:321,exp:9,fail:7},
+  {dt:"2026-03-10",users:16,gen:368,exp:19,fail:2},
+  {dt:"2026-03-11",users:16,gen:324,exp:3,fail:7},
+  {dt:"2026-03-12",users:16,gen:164,exp:5,fail:0},
+  {dt:"2026-03-13",users:12,gen:146,exp:7,fail:1},
+  {dt:"2026-03-16",users:6,gen:15,exp:1,fail:0},
+  {dt:"2026-03-17",users:14,gen:241,exp:12,fail:0},
+  {dt:"2026-03-18",users:10,gen:206,exp:1,fail:28},
+  {dt:"2026-03-19",users:9,gen:66,exp:4,fail:0},
+  {dt:"2026-03-20",users:6,gen:56,exp:4,fail:0},
+  {dt:"2026-03-23",users:10,gen:31,exp:0,fail:0},
+  {dt:"2026-03-24",users:10,gen:21,exp:0,fail:0},
+  {dt:"2026-03-25",users:7,gen:29,exp:2,fail:0},
+  {dt:"2026-03-26",users:12,gen:244,exp:0,fail:0},
+  {dt:"2026-03-27",users:16,gen:48,exp:2,fail:0},
+  {dt:"2026-03-30",users:15,gen:117,exp:1,fail:1},
+  {dt:"2026-03-31",users:10,gen:68,exp:4,fail:0},
+  {dt:"2026-04-01",users:18,gen:157,exp:4,fail:3},
+  {dt:"2026-04-02",users:10,gen:169,exp:1,fail:2},
+  {dt:"2026-04-03",users:6,gen:143,exp:3,fail:0},
+  {dt:"2026-04-06",users:13,gen:61,exp:4,fail:0},
+  {dt:"2026-04-07",users:15,gen:108,exp:8,fail:3},
+  {dt:"2026-04-08",users:15,gen:160,exp:1,fail:0},
+  {dt:"2026-04-09",users:12,gen:193,exp:4,fail:0},
+  {dt:"2026-04-10",users:9,gen:38,exp:1,fail:0},
+  {dt:"2026-04-11",users:1,gen:0,exp:0,fail:0},
+  {dt:"2026-04-13",users:8,gen:71,exp:4,fail:0},
+  {dt:"2026-04-14",users:12,gen:122,exp:3,fail:6},
+  {dt:"2026-04-15",users:9,gen:10,exp:2,fail:0},
+];
+
+const USERS_RAW = [
+  {email:"thardison@elitebuilthomes.com",name:"Tyler Hardison",company:"Arbor Homes - Louisville",gen:1147,exp:13,fail:3,first:"2026-01-17",last:"2026-04-15"},
+  {email:"avanzandt@drhorton.com",name:"Andrew VanZandt",company:"D.R. Horton Charlotte NC",gen:1022,exp:22,fail:13,first:"2026-02-24",last:"2026-04-15"},
+  {email:"brett.dellinger@yourarborhome.com",name:"Brett Dellinger",company:"Arbor Homes - Indianapolis",gen:971,exp:44,fail:2,first:"2026-01-15",last:"2026-04-08"},
+  {email:"curtis@lhbtexas.com",name:"Bailey Eickenloff",company:"Legacy Home Builders, TX",gen:951,exp:1,fail:57,first:"2026-01-16",last:"2026-02-23"},
+  {email:"alex.moore@yourarborhome.com",name:"Alex Moore",company:"Arbor Homes - Columbus",gen:740,exp:10,fail:0,first:"2026-01-15",last:"2026-04-15"},
+  {email:"hunter.williams@yourarborhome.com",name:"Hunter Williams",company:"Arbor Homes - Cincinnati",gen:701,exp:0,fail:8,first:"2026-02-04",last:"2026-04-14"},
+  {email:"nechevarria@mungo.com",name:"Arnaldo Echevarria",company:"Mungo Homes",gen:492,exp:22,fail:0,first:"2026-01-16",last:"2026-04-13"},
+  {email:"nklein@mihomes.com",name:"Nick Klein",company:"M/I Homes Cincinnati",gen:433,exp:25,fail:30,first:"2026-01-15",last:"2026-04-01"},
+  {email:"mfkhan@drhorton.com",name:"Mariam Khan",company:"D.R. Horton Charlotte NC",gen:310,exp:11,fail:0,first:"2026-03-03",last:"2026-04-15"},
+  {email:"jlanham@mihomes.com",name:"Justin Lanham",company:"M/I Homes Cincinnati",gen:276,exp:33,fail:0,first:"2026-01-15",last:"2026-04-13"},
+  {email:"clcombo@drhorton.com",name:"Cedric Combo",company:"D.R. Horton Charlotte NC",gen:223,exp:16,fail:0,first:"2026-03-03",last:"2026-04-07"},
+  {email:"djmanning@drhorton.com",name:"Daniel Manning",company:"D.R. Horton, Northeast Tennessee",gen:170,exp:9,fail:0,first:"2026-01-30",last:"2026-04-09"},
+  {email:"jkchan@drhorton.com",name:"Jacqueline Chan",company:"D.R. Horton Bay Area",gen:154,exp:0,fail:0,first:"2026-02-10",last:"2026-02-24"},
+  {email:"bchiu@drhorton.com",name:"Bonnie Chiu",company:"D.R. Horton Bay Area",gen:150,exp:11,fail:1,first:"2026-02-10",last:"2026-03-17"},
+  {email:"ktmickiewicz@drhorton.com",name:"Kyle Mickiewicz",company:"D.R. Horton Bay Area",gen:142,exp:6,fail:1,first:"2026-02-11",last:"2026-04-02"},
+  {email:"michaelkritzman@corespaces.com",name:"Michael Kritzman",company:"Core Spaces",gen:128,exp:5,fail:4,first:"2026-02-23",last:"2026-03-06"},
+  {email:"andrew.glassmeyer@yourarborhome.com",name:"Andrew Glassmeyer",company:"Arbor Homes - Cincinnati",gen:111,exp:0,fail:0,first:"2026-01-15",last:"2026-04-14"},
+  {email:"mark.gardiner@yourarborhome.com",name:"Mark Gardiner",company:"Arbor Homes - Columbus",gen:107,exp:0,fail:0,first:"2026-01-20",last:"2026-04-13"},
+  {email:"aaron@summithomeskc.com",name:"Aaron Young",company:"Summit Homes - Kansas City",gen:105,exp:2,fail:3,first:"2026-02-04",last:"2026-04-13"},
+  {email:"tjderylak@drhorton.com",name:"Tim Derylak",company:"D.R. Horton Charlotte NC",gen:104,exp:5,fail:9,first:"2026-03-09",last:"2026-04-06"},
+  {email:"kaya.karp@yourarborhome.com",name:"Kaya Karp",company:"Arbor Homes - Cincinnati",gen:101,exp:0,fail:1,first:"2026-01-15",last:"2026-04-14"},
+  {email:"drew.miller@yourarborhome.com",name:"Drew Miller",company:"Arbor Homes - Columbus",gen:100,exp:19,fail:4,first:"2026-01-16",last:"2026-04-15"},
+  {email:"justin.grauer@pultegroup.com",name:"Justin Grauer",company:"Pulte Homes",gen:96,exp:1,fail:0,first:"2026-01-27",last:"2026-04-15"},
+  {email:"mallory.downing@pultegroup.com",name:"Mallory Downing",company:"Pulte Homes",gen:91,exp:0,fail:0,first:"2026-01-27",last:"2026-04-10"},
+  {email:"takarski@drhorton.com",name:"Troy Karski",company:"DRH",gen:85,exp:3,fail:0,first:"2026-03-10",last:"2026-04-15"},
+  {email:"calvin.martin@shus.com",name:"Calvin Martin",company:"Richmond American Phoenix",gen:75,exp:5,fail:0,first:"2026-02-17",last:"2026-02-19"},
+  {email:"christopher.anderson@pulte.com",name:"Christopher Anderson",company:"Pulte Homes",gen:69,exp:4,fail:1,first:"2026-01-16",last:"2026-03-12"},
+  {email:"emrowe@drhorton.com",name:"Elizabeth Rowe",company:"D.R. Horton, Northeast Tennessee",gen:68,exp:8,fail:0,first:"2026-01-19",last:"2026-04-01"},
+  {email:"skirk@pulte.com",name:"Sean Kirk",company:"Pulte Homes",gen:64,exp:1,fail:0,first:"2026-01-15",last:"2026-04-10"},
+  {email:"sean.downey@yourarborhome.com",name:"Sean Downey",company:"Arbor Homes - Indianapolis",gen:47,exp:6,fail:4,first:"2026-01-15",last:"2026-04-14"},
+  {email:"twvaughan@drhorton.com",name:"Tom Vaughan",company:"D.R. Horton Annapolis",gen:36,exp:3,fail:0,first:"2026-02-27",last:"2026-04-01"},
+  {email:"mlinger@dreeshomes.com",name:"Mark Linger",company:"Drees Homes, Cleveland/NE Ohio",gen:34,exp:2,fail:0,first:"2026-04-07",last:"2026-04-09"},
+  {email:"actrietley@kbhome.com",name:"Andrew Trietley",company:"KB Home, Denver",gen:29,exp:0,fail:0,first:"2026-01-28",last:"2026-01-28"},
+  {email:"michael.haas@elitebuilthomes.com",name:"Michael Haas",company:"Arbor Homes - Louisville",gen:26,exp:4,fail:0,first:"2026-01-22",last:"2026-04-03"},
+  {email:"mbowles@lmssi.com",name:"Mark Bowles",company:"Wakefield Development",gen:24,exp:2,fail:4,first:"2026-04-01",last:"2026-04-14"},
+  {email:"john.wolf@nnhomes.com",name:"John Wolf",company:"Northern Nevada Homes",gen:22,exp:1,fail:0,first:"2026-03-05",last:"2026-03-06"},
+  {email:"mattm@corespaces.com",name:"Matt Monahon",company:"Core Spaces",gen:20,exp:0,fail:1,first:"2026-03-27",last:"2026-04-09"},
+  {email:"james.maher@elitebuilthomes.com",name:"James Maher",company:"Arbor Homes - Louisville",gen:16,exp:1,fail:0,first:"2026-02-10",last:"2026-02-25"},
+  {email:"brittney@lmssi.com",name:"Brittney Willis",company:"Wakefield Development",gen:16,exp:0,fail:1,first:"2026-03-27",last:"2026-04-01"},
+  {email:"jfifer@gardenstreetcommunities.com",name:"John Fifer",company:"Garden Street Communities",gen:15,exp:0,fail:0,first:"2026-03-02",last:"2026-03-02"},
+  {email:"cafunkhouser@drhorton.com",name:"Chris Funkhouser",company:"D.R. Horton, Chicago",gen:13,exp:0,fail:0,first:"2026-02-10",last:"2026-02-24"},
+  {email:"christopher.cleary@pultegroup.com",name:"Chris Cleary",company:"Pulte Homes",gen:11,exp:0,fail:0,first:"2026-02-03",last:"2026-02-10"},
+  {email:"rob.fitzgerald@nnhomes.com",name:"Robert Fitzgerald",company:"Northern Nevada Homes",gen:8,exp:0,fail:1,first:"2026-03-06",last:"2026-03-07"},
+  {email:"tfolden@statesonhomes.com",name:"Travis Folden",company:"Stateson Homes",gen:7,exp:2,fail:0,first:"2026-02-06",last:"2026-02-16"},
+  {email:"jcolton@tollbrothers.com",name:"JP Colton",company:"Toll Brothers - Central Florida",gen:5,exp:1,fail:0,first:"2026-01-20",last:"2026-04-08"},
+  {email:"alockett@kbhome.com",name:"Alex Lockett",company:"KB Home, Denver",gen:4,exp:0,fail:0,first:"2026-01-26",last:"2026-02-19"},
+  {email:"jrodrigues1@drhorton.com",name:"Jake Rodrigues",company:"D.R. Horton Bay Area",gen:4,exp:0,fail:0,first:"2026-02-12",last:"2026-02-24"},
+  {email:"mike@lmssi.com",name:"Mike Baust",company:"Wakefield Development",gen:4,exp:1,fail:0,first:"2026-03-27",last:"2026-03-30"},
+  {email:"promo.vasiliukha@gmail.com",name:"(unknown)",company:"Karumi",gen:10,exp:2,fail:0,first:"2026-02-10",last:"2026-02-13"},
+  {email:"anastasiareiz@gmail.com",name:"(unknown)",company:"—",gen:1,exp:0,fail:0,first:"2026-03-25",last:"2026-03-25"},
+];
+
+// Filter out internal/test accounts
+const INTERNAL = ['traceair','demo eng','test account','karumi','gmail.com'];
+const USERS = USERS_RAW.filter(u =>
+  !INTERNAL.some(k => (u.company||'').toLowerCase().includes(k) ||
+                       (u.email||'').split('@')[1]?.includes('gmail'))
+);
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+let activeDays = 30;
+let sortCol = 'generations';
+let sortDir = -1; // -1 = desc
+let searchQuery = '';
+let currentPage = 1;
+const PAGE_SIZE = 15;
+
+// ─── CHART INSTANCES ─────────────────────────────────────────────────────────
+let trendChart, companyChart, topUsersChart, engagementChart;
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+function cutoffDate(days) {
+  const d = new Date('2026-04-15');
+  d.setDate(d.getDate() - days);
+  return d.toISOString().slice(0,10);
+}
+
+function filterDaily(days) {
+  const cut = cutoffDate(days);
+  return DAILY.filter(r => r.dt >= cut);
+}
+
+function filterUsers(days) {
+  const cut = cutoffDate(days);
+  return USERS.filter(u => u.last >= cut);
+}
+
+function daysDiff(dateStr) {
+  const d = new Date(dateStr);
+  const today = new Date('2026-04-15');
+  return Math.floor((today - d) / 86400000);
+}
+
+function engagementBadge(gen) {
+  if (gen >= 200) return '<span class="badge badge-high">Power</span>';
+  if (gen >= 50)  return '<span class="badge badge-mid">Regular</span>';
+  if (gen >= 1)   return '<span class="badge badge-low">Casual</span>';
+  return '<span class="badge badge-new">Viewer</span>';
+}
+
+// ─── UPDATE EVERYTHING ────────────────────────────────────────────────────────
+function update(days) {
+  activeDays = days;
+  currentPage = 1;
+
+  const daily = filterDaily(days);
+  const users = filterUsers(days);
+
+  // KPIs
+  const totalGen  = daily.reduce((s,r) => s + r.gen,  0);
+  const totalExp  = daily.reduce((s,r) => s + r.exp,  0);
+  const totalFail = daily.reduce((s,r) => s + r.fail, 0);
+
+  // Unique users via Set on filtered user list
+  const uniqueUsers = users.length;
+  const avgGen = uniqueUsers > 0 ? Math.round(totalGen / uniqueUsers) : 0;
+  const expRate = totalGen > 0 ? ((totalExp / totalGen) * 100).toFixed(1) : '0.0';
+  const failRate = totalGen > 0 ? ((totalFail / totalGen) * 100).toFixed(1) : '0.0';
+
+  document.getElementById('kpi-users').textContent = uniqueUsers;
+  document.getElementById('kpi-gen').textContent   = totalGen.toLocaleString();
+  document.getElementById('kpi-gen-sub').textContent = `${avgGen} avg per active user`;
+  document.getElementById('kpi-exp').textContent   = totalExp.toLocaleString();
+  document.getElementById('kpi-exp-rate').textContent = `${expRate}% export rate`;
+  document.getElementById('kpi-fail').textContent  = totalFail.toLocaleString();
+  document.getElementById('kpi-fail-rate').textContent = `${failRate}% failure rate`;
+
+  updateTrendChart(daily);
+  updateCompanyChart(users);
+  updateTopUsersChart(users);
+  updateEngagementChart(users);
+  renderTable(users);
+}
+
+// ─── TREND CHART ─────────────────────────────────────────────────────────────
+function updateTrendChart(daily) {
+  const labels = daily.map(r => r.dt.slice(5)); // MM-DD
+  const genData  = daily.map(r => r.gen);
+  const userData = daily.map(r => r.users);
+
+  if (trendChart) trendChart.destroy();
+  trendChart = new Chart(document.getElementById('trendChart'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Layouts Generated',
+          data: genData,
+          borderColor: '#6366f1',
+          backgroundColor: 'rgba(99,102,241,0.08)',
+          fill: true,
+          tension: 0.3,
+          pointRadius: 2,
+          yAxisID: 'y',
+        },
+        {
+          label: 'Active Users',
+          data: userData,
+          borderColor: '#10b981',
+          backgroundColor: 'transparent',
+          borderDash: [4,3],
+          tension: 0.3,
+          pointRadius: 2,
+          yAxisID: 'y1',
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { labels: { font: { size: 12 }, boxWidth: 12 } } },
+      scales: {
+        x: { ticks: { font: { size: 11 }, maxTicksLimit: 12 }, grid: { display: false } },
+        y:  { position: 'left',  title: { display: true, text: 'Generations', font: { size: 11 } }, ticks: { font: { size: 11 } } },
+        y1: { position: 'right', title: { display: true, text: 'Users', font: { size: 11 } }, ticks: { font: { size: 11 } }, grid: { display: false } },
+      }
+    }
+  });
+}
+
+// ─── COMPANY CHART ───────────────────────────────────────────────────────────
+function updateCompanyChart(users) {
+  // Aggregate by company
+  const map = {};
+  users.forEach(u => {
+    const co = u.company || 'Unknown';
+    map[co] = (map[co] || 0) + 1;
+  });
+  const sorted = Object.entries(map).sort((a,b) => b[1]-a[1]).slice(0,8);
+  const labels = sorted.map(([k]) => k.length > 22 ? k.slice(0,20)+'…' : k);
+  const data   = sorted.map(([,v]) => v);
+  const colors = ['#6366f1','#10b981','#f59e0b','#ef4444','#8b5cf6','#06b6d4','#84cc16','#f97316'];
+
+  if (companyChart) companyChart.destroy();
+  companyChart = new Chart(document.getElementById('companyChart'), {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 2, borderColor: 'white' }] },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'right', labels: { font: { size: 11 }, boxWidth: 12, padding: 8 } }
+      }
+    }
+  });
+}
+
+// ─── TOP USERS CHART ─────────────────────────────────────────────────────────
+function updateTopUsersChart(users) {
+  const top = [...users].sort((a,b) => b.gen - a.gen).slice(0,10);
+  const labels = top.map(u => u.name.split(' ')[0] + ' ' + (u.name.split(' ')[1]||'')[0] + '.');
+  const genData = top.map(u => u.gen);
+  const expData = top.map(u => u.exp);
+
+  if (topUsersChart) topUsersChart.destroy();
+  topUsersChart = new Chart(document.getElementById('topUsersChart'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Generated', data: genData, backgroundColor: '#6366f1', borderRadius: 4 },
+        { label: 'Exported',  data: expData, backgroundColor: '#10b981', borderRadius: 4 },
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { labels: { font: { size: 12 }, boxWidth: 12 } } },
+      scales: {
+        x: { ticks: { font: { size: 11 } }, grid: { display: false } },
+        y: { ticks: { font: { size: 11 } } }
+      }
+    }
+  });
+}
+
+// ─── ENGAGEMENT CHART ────────────────────────────────────────────────────────
+function updateEngagementChart(users) {
+  const power   = users.filter(u => u.gen >= 200).length;
+  const regular = users.filter(u => u.gen >= 50 && u.gen < 200).length;
+  const casual  = users.filter(u => u.gen >= 1  && u.gen < 50).length;
+  const viewer  = users.filter(u => u.gen === 0).length;
+
+  if (engagementChart) engagementChart.destroy();
+  engagementChart = new Chart(document.getElementById('engagementChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Power\n(200+)', 'Regular\n(50–199)', 'Casual\n(1–49)', 'Viewer\n(0 gen)'],
+      datasets: [{
+        data: [power, regular, casual, viewer],
+        backgroundColor: ['#10b981','#6366f1','#f59e0b','#e5e7eb'],
+        borderRadius: 6,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { font: { size: 11 } }, grid: { display: false } },
+        y: { ticks: { font: { size: 11 }, stepSize: 1 } }
+      }
+    }
+  });
+}
+
+// ─── TABLE ────────────────────────────────────────────────────────────────────
+function renderTable(users) {
+  // Apply search
+  const q = searchQuery.toLowerCase();
+  let filtered = q
+    ? users.filter(u =>
+        u.name.toLowerCase().includes(q) ||
+        u.email.toLowerCase().includes(q) ||
+        (u.company||'').toLowerCase().includes(q))
+    : users;
+
+  // Sort
+  filtered = [...filtered].sort((a,b) => {
+    let va = a[sortCol], vb = b[sortCol];
+    if (typeof va === 'string') return sortDir * va.localeCompare(vb);
+    return sortDir * (va - vb);
+  });
+
+  document.getElementById('table-count').textContent = `(${filtered.length} users)`;
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  currentPage = Math.min(currentPage, totalPages);
+  const pageData = filtered.slice((currentPage-1)*PAGE_SIZE, currentPage*PAGE_SIZE);
+
+  const tbody = document.getElementById('userTableBody');
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="8" class="no-results">No users found</td></tr>`;
+    document.getElementById('pagination').innerHTML = '';
+    return;
+  }
+
+  tbody.innerHTML = pageData.map(u => {
+    const diff = daysDiff(u.last);
+    const lastCls = diff <= 7 ? 'last-seen-recent' : diff > 30 ? 'last-seen-old' : '';
+    const exportRate = u.gen > 0 ? ((u.exp/u.gen)*100).toFixed(0)+'%' : '—';
+    return `<tr>
+      <td><strong>${u.name}</strong><br><span style="color:#9ca3af;font-size:11px">${u.email}</span></td>
+      <td>${u.company}</td>
+      <td><strong>${u.gen.toLocaleString()}</strong></td>
+      <td>${u.exp} <span class="export-rate">(${exportRate})</span></td>
+      <td>${u.fail > 0 ? `<span style="color:#ef4444">${u.fail}</span>` : u.fail}</td>
+      <td>${engagementBadge(u.gen)}</td>
+      <td style="color:#9ca3af">${u.first}</td>
+      <td class="${lastCls}">${u.last}</td>
+    </tr>`;
+  }).join('');
+
+  // Pagination
+  const pag = document.getElementById('pagination');
+  if (totalPages <= 1) { pag.innerHTML = ''; return; }
+  let html = '';
+  for (let i = 1; i <= totalPages; i++) {
+    html += `<button class="page-btn${i===currentPage?' active':''}" data-page="${i}">${i}</button>`;
+  }
+  pag.innerHTML = html;
+  pag.querySelectorAll('.page-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentPage = +btn.dataset.page;
+      renderTable(filterUsers(activeDays));
+    });
+  });
+}
+
+// ─── EVENT LISTENERS ─────────────────────────────────────────────────────────
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const days = +btn.dataset.days;
+    const labels = {30:'Last 30 days', 60:'Last 60 days', 90:'Last 90 days'};
+    document.getElementById('header-range').textContent = `${labels[days]} · as of April 15, 2026`;
+    update(days);
+  });
+});
+
+document.querySelectorAll('th[data-col]').forEach(th => {
+  th.addEventListener('click', () => {
+    const col = th.dataset.col;
+    if (sortCol === col) {
+      sortDir *= -1;
+    } else {
+      sortCol = col;
+      sortDir = col === 'name' || col === 'company' || col === 'last_seen' || col === 'first_seen' ? 1 : -1;
+    }
+    document.querySelectorAll('th[data-col]').forEach(t => t.classList.remove('sorted'));
+    th.classList.add('sorted');
+    th.textContent = th.textContent.replace(/[↑↓]/, '') + (sortDir === -1 ? ' ↓' : ' ↑');
+    renderTable(filterUsers(activeDays));
+  });
+});
+
+document.getElementById('searchInput').addEventListener('input', e => {
+  searchQuery = e.target.value;
+  currentPage = 1;
+  renderTable(filterUsers(activeDays));
+});
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+update(30);
+</script>
+</body>
+</html>
