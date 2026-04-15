@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Layout Generator — Active Users Dashboard</title>
+<title>Layout Generator — LADA Users Dashboard</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -50,7 +50,7 @@
   .main { padding: 24px 32px; max-width: 1400px; margin: 0 auto; }
 
   /* KPI Cards */
-  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-bottom: 24px; }
   .kpi-card {
     background: white;
     border-radius: 12px;
@@ -157,7 +157,7 @@
 <body>
 
 <header>
-  <h1>Layout Generator — Active Users</h1>
+  <h1>Layout Generator — LADA Users</h1>
   <span id="header-range">Last 30 days · as of April 15, 2026</span>
 </header>
 
@@ -175,7 +175,7 @@
     <div class="kpi-card blue">
       <div class="kpi-label">Active Users</div>
       <div class="kpi-value" id="kpi-users">—</div>
-      <div class="kpi-sub">unique users with LADA activity</div>
+      <div class="kpi-sub" id="kpi-users-sub">active in selected period</div>
     </div>
     <div class="kpi-card green">
       <div class="kpi-label">Layouts Generated</div>
@@ -191,6 +191,11 @@
       <div class="kpi-label">Generation Failures</div>
       <div class="kpi-value" id="kpi-fail">—</div>
       <div class="kpi-sub" id="kpi-fail-rate">failure rate</div>
+    </div>
+    <div class="kpi-card" style="border-left-color:#8b5cf6">
+      <div class="kpi-label">All-Time LADA Users</div>
+      <div class="kpi-value" id="kpi-total" style="color:#8b5cf6">—</div>
+      <div class="kpi-sub" id="kpi-adoption">adoption rate</div>
     </div>
   </div>
 
@@ -230,7 +235,7 @@
   <div class="table-card">
     <div class="table-header">
       <h3>User List <span id="table-count" style="color:#9ca3af; font-weight:400"></span></h3>
-      <input class="search-input" id="searchInput" type="text" placeholder="Search name, email, company…">
+      <div style="display:flex;gap:8px;align-items:center"><label style="font-size:13px;color:#6b7280;display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="showAllToggle" checked style="accent-color:#6366f1"> Show all users</label><input class="search-input" id="searchInput" type="text" placeholder="Search name, email, company…"></div>
     </div>
     <table>
       <thead>
@@ -241,6 +246,7 @@
           <th data-col="exports">Exports</th>
           <th data-col="failures">Failures</th>
           <th data-col="engagement">Engagement</th>
+          <th data-col="status">Status</th>
           <th data-col="first_seen">First Seen</th>
           <th data-col="last_seen">Last Active</th>
         </tr>
@@ -332,60 +338,177 @@ const DAILY = [
 ];
 
 const USERS_RAW = [
-  {email:"thardison@elitebuilthomes.com",name:"Tyler Hardison",company:"Arbor Homes - Louisville",gen:1147,exp:13,fail:3,first:"2026-01-17",last:"2026-04-15"},
-  {email:"avanzandt@drhorton.com",name:"Andrew VanZandt",company:"D.R. Horton Charlotte NC",gen:1022,exp:22,fail:13,first:"2026-02-24",last:"2026-04-15"},
-  {email:"brett.dellinger@yourarborhome.com",name:"Brett Dellinger",company:"Arbor Homes - Indianapolis",gen:971,exp:44,fail:2,first:"2026-01-15",last:"2026-04-08"},
-  {email:"curtis@lhbtexas.com",name:"Bailey Eickenloff",company:"Legacy Home Builders, TX",gen:951,exp:1,fail:57,first:"2026-01-16",last:"2026-02-23"},
-  {email:"alex.moore@yourarborhome.com",name:"Alex Moore",company:"Arbor Homes - Columbus",gen:740,exp:10,fail:0,first:"2026-01-15",last:"2026-04-15"},
-  {email:"hunter.williams@yourarborhome.com",name:"Hunter Williams",company:"Arbor Homes - Cincinnati",gen:701,exp:0,fail:8,first:"2026-02-04",last:"2026-04-14"},
-  {email:"nechevarria@mungo.com",name:"Arnaldo Echevarria",company:"Mungo Homes",gen:492,exp:22,fail:0,first:"2026-01-16",last:"2026-04-13"},
-  {email:"nklein@mihomes.com",name:"Nick Klein",company:"M/I Homes Cincinnati",gen:433,exp:25,fail:30,first:"2026-01-15",last:"2026-04-01"},
-  {email:"mfkhan@drhorton.com",name:"Mariam Khan",company:"D.R. Horton Charlotte NC",gen:310,exp:11,fail:0,first:"2026-03-03",last:"2026-04-15"},
-  {email:"jlanham@mihomes.com",name:"Justin Lanham",company:"M/I Homes Cincinnati",gen:276,exp:33,fail:0,first:"2026-01-15",last:"2026-04-13"},
-  {email:"clcombo@drhorton.com",name:"Cedric Combo",company:"D.R. Horton Charlotte NC",gen:223,exp:16,fail:0,first:"2026-03-03",last:"2026-04-07"},
-  {email:"djmanning@drhorton.com",name:"Daniel Manning",company:"D.R. Horton, Northeast Tennessee",gen:170,exp:9,fail:0,first:"2026-01-30",last:"2026-04-09"},
-  {email:"jkchan@drhorton.com",name:"Jacqueline Chan",company:"D.R. Horton Bay Area",gen:154,exp:0,fail:0,first:"2026-02-10",last:"2026-02-24"},
-  {email:"bchiu@drhorton.com",name:"Bonnie Chiu",company:"D.R. Horton Bay Area",gen:150,exp:11,fail:1,first:"2026-02-10",last:"2026-03-17"},
-  {email:"ktmickiewicz@drhorton.com",name:"Kyle Mickiewicz",company:"D.R. Horton Bay Area",gen:142,exp:6,fail:1,first:"2026-02-11",last:"2026-04-02"},
-  {email:"michaelkritzman@corespaces.com",name:"Michael Kritzman",company:"Core Spaces",gen:128,exp:5,fail:4,first:"2026-02-23",last:"2026-03-06"},
-  {email:"andrew.glassmeyer@yourarborhome.com",name:"Andrew Glassmeyer",company:"Arbor Homes - Cincinnati",gen:111,exp:0,fail:0,first:"2026-01-15",last:"2026-04-14"},
-  {email:"mark.gardiner@yourarborhome.com",name:"Mark Gardiner",company:"Arbor Homes - Columbus",gen:107,exp:0,fail:0,first:"2026-01-20",last:"2026-04-13"},
-  {email:"aaron@summithomeskc.com",name:"Aaron Young",company:"Summit Homes - Kansas City",gen:105,exp:2,fail:3,first:"2026-02-04",last:"2026-04-13"},
-  {email:"tjderylak@drhorton.com",name:"Tim Derylak",company:"D.R. Horton Charlotte NC",gen:104,exp:5,fail:9,first:"2026-03-09",last:"2026-04-06"},
-  {email:"kaya.karp@yourarborhome.com",name:"Kaya Karp",company:"Arbor Homes - Cincinnati",gen:101,exp:0,fail:1,first:"2026-01-15",last:"2026-04-14"},
-  {email:"drew.miller@yourarborhome.com",name:"Drew Miller",company:"Arbor Homes - Columbus",gen:100,exp:19,fail:4,first:"2026-01-16",last:"2026-04-15"},
-  {email:"justin.grauer@pultegroup.com",name:"Justin Grauer",company:"Pulte Homes",gen:96,exp:1,fail:0,first:"2026-01-27",last:"2026-04-15"},
-  {email:"mallory.downing@pultegroup.com",name:"Mallory Downing",company:"Pulte Homes",gen:91,exp:0,fail:0,first:"2026-01-27",last:"2026-04-10"},
-  {email:"takarski@drhorton.com",name:"Troy Karski",company:"DRH",gen:85,exp:3,fail:0,first:"2026-03-10",last:"2026-04-15"},
-  {email:"calvin.martin@shus.com",name:"Calvin Martin",company:"Richmond American Phoenix",gen:75,exp:5,fail:0,first:"2026-02-17",last:"2026-02-19"},
-  {email:"christopher.anderson@pulte.com",name:"Christopher Anderson",company:"Pulte Homes",gen:69,exp:4,fail:1,first:"2026-01-16",last:"2026-03-12"},
-  {email:"emrowe@drhorton.com",name:"Elizabeth Rowe",company:"D.R. Horton, Northeast Tennessee",gen:68,exp:8,fail:0,first:"2026-01-19",last:"2026-04-01"},
-  {email:"skirk@pulte.com",name:"Sean Kirk",company:"Pulte Homes",gen:64,exp:1,fail:0,first:"2026-01-15",last:"2026-04-10"},
-  {email:"sean.downey@yourarborhome.com",name:"Sean Downey",company:"Arbor Homes - Indianapolis",gen:47,exp:6,fail:4,first:"2026-01-15",last:"2026-04-14"},
-  {email:"twvaughan@drhorton.com",name:"Tom Vaughan",company:"D.R. Horton Annapolis",gen:36,exp:3,fail:0,first:"2026-02-27",last:"2026-04-01"},
-  {email:"mlinger@dreeshomes.com",name:"Mark Linger",company:"Drees Homes, Cleveland/NE Ohio",gen:34,exp:2,fail:0,first:"2026-04-07",last:"2026-04-09"},
-  {email:"actrietley@kbhome.com",name:"Andrew Trietley",company:"KB Home, Denver",gen:29,exp:0,fail:0,first:"2026-01-28",last:"2026-01-28"},
-  {email:"michael.haas@elitebuilthomes.com",name:"Michael Haas",company:"Arbor Homes - Louisville",gen:26,exp:4,fail:0,first:"2026-01-22",last:"2026-04-03"},
-  {email:"mbowles@lmssi.com",name:"Mark Bowles",company:"Wakefield Development",gen:24,exp:2,fail:4,first:"2026-04-01",last:"2026-04-14"},
-  {email:"john.wolf@nnhomes.com",name:"John Wolf",company:"Northern Nevada Homes",gen:22,exp:1,fail:0,first:"2026-03-05",last:"2026-03-06"},
-  {email:"mattm@corespaces.com",name:"Matt Monahon",company:"Core Spaces",gen:20,exp:0,fail:1,first:"2026-03-27",last:"2026-04-09"},
-  {email:"james.maher@elitebuilthomes.com",name:"James Maher",company:"Arbor Homes - Louisville",gen:16,exp:1,fail:0,first:"2026-02-10",last:"2026-02-25"},
-  {email:"brittney@lmssi.com",name:"Brittney Willis",company:"Wakefield Development",gen:16,exp:0,fail:1,first:"2026-03-27",last:"2026-04-01"},
-  {email:"jfifer@gardenstreetcommunities.com",name:"John Fifer",company:"Garden Street Communities",gen:15,exp:0,fail:0,first:"2026-03-02",last:"2026-03-02"},
-  {email:"cafunkhouser@drhorton.com",name:"Chris Funkhouser",company:"D.R. Horton, Chicago",gen:13,exp:0,fail:0,first:"2026-02-10",last:"2026-02-24"},
-  {email:"christopher.cleary@pultegroup.com",name:"Chris Cleary",company:"Pulte Homes",gen:11,exp:0,fail:0,first:"2026-02-03",last:"2026-02-10"},
-  {email:"rob.fitzgerald@nnhomes.com",name:"Robert Fitzgerald",company:"Northern Nevada Homes",gen:8,exp:0,fail:1,first:"2026-03-06",last:"2026-03-07"},
-  {email:"tfolden@statesonhomes.com",name:"Travis Folden",company:"Stateson Homes",gen:7,exp:2,fail:0,first:"2026-02-06",last:"2026-02-16"},
-  {email:"jcolton@tollbrothers.com",name:"JP Colton",company:"Toll Brothers - Central Florida",gen:5,exp:1,fail:0,first:"2026-01-20",last:"2026-04-08"},
-  {email:"alockett@kbhome.com",name:"Alex Lockett",company:"KB Home, Denver",gen:4,exp:0,fail:0,first:"2026-01-26",last:"2026-02-19"},
-  {email:"jrodrigues1@drhorton.com",name:"Jake Rodrigues",company:"D.R. Horton Bay Area",gen:4,exp:0,fail:0,first:"2026-02-12",last:"2026-02-24"},
-  {email:"mike@lmssi.com",name:"Mike Baust",company:"Wakefield Development",gen:4,exp:1,fail:0,first:"2026-03-27",last:"2026-03-30"},
-  {email:"promo.vasiliukha@gmail.com",name:"(unknown)",company:"Karumi",gen:10,exp:2,fail:0,first:"2026-02-10",last:"2026-02-13"},
-  {email:"anastasiareiz@gmail.com",name:"(unknown)",company:"—",gen:1,exp:0,fail:0,first:"2026-03-25",last:"2026-03-25"},
+  {email:"thardison@elitebuilthomes.com",name:"Tyler Hardison",company:"Arbor Homes - Louisville",gen:2071,exp:23,fail:18,first:"2025-10-16",last:"2026-04-15",a30:1,a60:1,a90:1,engagement:"Power user"},
+  {email:"brett.dellinger@yourarborhome.com",name:"Brett Dellinger",company:"Arbor Homes - Indianapolis",gen:1987,exp:73,fail:4,first:"2025-11-14",last:"2026-04-08",a30:1,a60:1,a90:1,engagement:"Power user"},
+  {email:"asowers@mungo.com",name:"Amanda Sowers",company:"Mungo Homes - Mechanicsville",gen:1499,exp:40,fail:32,first:"2025-07-14",last:"2025-11-04",a30:0,a60:0,a90:0,engagement:"Power user"},
+  {email:"nechevarria@mungo.com",name:"Arnaldo Echevarria",company:"Mungo Homes",gen:1233,exp:48,fail:120,first:"2025-06-16",last:"2026-04-13",a30:1,a60:1,a90:1,engagement:"Power user"},
+  {email:"jlanham@mihomes.com",name:"Justin Lanham",company:"M/I Homes Cincinnati",gen:1116,exp:109,fail:5,first:"2025-08-28",last:"2026-04-13",a30:1,a60:1,a90:1,engagement:"Power user"},
+  {email:"avanzandt@drhorton.com",name:"Andrew VanZandt",company:"D.R. Horton Charlotte NC ",gen:1022,exp:22,fail:13,first:"2026-02-24",last:"2026-04-15",a30:1,a60:1,a90:1,engagement:"Power user"},
+  {email:"nklein@mihomes.com",name:"Nick Klein",company:"M/I Homes Cincinnati",gen:1008,exp:61,fail:48,first:"2025-11-03",last:"2026-04-01",a30:1,a60:1,a90:1,engagement:"Power user"},
+  {email:"hunter.williams@yourarborhome.com",name:"Hunter Williams",company:"Arbor Homes - Indianapolis",gen:970,exp:1,fail:8,first:"2026-01-21",last:"2026-04-14",a30:1,a60:1,a90:1,engagement:"Power user"},
+  {email:"alex.moore@yourarborhome.com",name:"Alex Moore",company:"Arbor Homes - Columbus ",gen:969,exp:17,fail:0,first:"2025-10-20",last:"2026-04-15",a30:1,a60:1,a90:1,engagement:"Power user"},
+  {email:"curtis@lhbtexas.com",name:"Bailey Eickenloff",company:"Legacy Home Builders, TX",gen:951,exp:1,fail:57,first:"2026-01-16",last:"2026-02-23",a30:0,a60:1,a90:1,engagement:"Power user"},
+  {email:"justin.grauer@pultegroup.com",name:"Justin Grauer",company:"Pulte Homes",gen:807,exp:29,fail:39,first:"2025-06-27",last:"2026-04-15",a30:1,a60:1,a90:1,engagement:"Power user"},
+  {email:"mallory.downing@pultegroup.com",name:"Mallory Downing",company:"Pulte Homes",gen:359,exp:1,fail:19,first:"2025-06-27",last:"2026-04-10",a30:1,a60:1,a90:1,engagement:"Power user"},
+  {email:"christopher.anderson@pulte.com",name:"Christopher Anderson",company:"Pulte Homes",gen:319,exp:9,fail:31,first:"2025-06-30",last:"2026-03-12",a30:0,a60:1,a90:1,engagement:"Power user"},
+  {email:"chwise@nvrinc.com",name:"Stephen Cornell",company:"NVR Tampa",gen:313,exp:13,fail:85,first:"2025-07-23",last:"2025-07-31",a30:0,a60:0,a90:0,engagement:"Power user"},
+  {email:"mfkhan@drhorton.com",name:"Mariam Khan",company:"D.R. Horton Charlotte NC ",gen:310,exp:11,fail:0,first:"2026-03-03",last:"2026-04-15",a30:1,a60:1,a90:1,engagement:"Power user"},
+  {email:"drew.miller@yourarborhome.com",name:"Drew Miller",company:"Arbor Homes - Columbus ",gen:309,exp:42,fail:12,first:"2025-10-16",last:"2026-04-15",a30:1,a60:1,a90:1,engagement:"Power user"},
+  {email:"actrietley@kbhome.com",name:"Andrew Trietley",company:"KB Home, Denver",gen:280,exp:18,fail:7,first:"2025-09-29",last:"2026-01-28",a30:0,a60:0,a90:1,engagement:"Power user"},
+  {email:"andrew.glassmeyer@yourarborhome.com",name:"Andrew Glassmeyer",company:"Arbor Homes - Cincinnati",gen:253,exp:5,fail:0,first:"2025-10-16",last:"2026-04-14",a30:1,a60:1,a90:1,engagement:"Power user"},
+  {email:"daughertyc@etminc.com",name:"Cory Daugherty",company:"England-Thims & Miller",gen:244,exp:6,fail:1,first:"2025-08-18",last:"2025-09-04",a30:0,a60:0,a90:0,engagement:"Power user"},
+  {email:"emrowe@drhorton.com",name:"Elizabeth Rowe",company:"D.R. Horton, Northeast Tennessee",gen:231,exp:13,fail:5,first:"2025-09-17",last:"2026-04-01",a30:1,a60:1,a90:1,engagement:"Power user"},
+  {email:"sean.downey@yourarborhome.com",name:"Sean Downey",company:"Arbor Homes - Indianapolis",gen:224,exp:31,fail:8,first:"2025-10-15",last:"2026-04-14",a30:1,a60:1,a90:1,engagement:"Power user"},
+  {email:"nrowley@drhorton.com",name:"Nathan Rowley",company:"DR Horton",gen:223,exp:0,fail:36,first:"2025-06-26",last:"2025-07-10",a30:0,a60:0,a90:0,engagement:"Active"},
+  {email:"clcombo@drhorton.com",name:"Cedric Combo",company:"D.R. Horton Charlotte NC ",gen:223,exp:16,fail:0,first:"2026-03-03",last:"2026-04-07",a30:1,a60:1,a90:1,engagement:"Power user"},
+  {email:"kaya.karp@yourarborhome.com",name:"Kaya Karp",company:"Arbor Homes - Cincinnati",gen:213,exp:0,fail:5,first:"2025-10-16",last:"2026-04-14",a30:1,a60:1,a90:1,engagement:"Active"},
+  {email:"jewing@mungo.com",name:"Jason Ewing",company:"Mungo Homes - Winston-Salem",gen:199,exp:10,fail:50,first:"2025-05-14",last:"2025-12-12",a30:0,a60:0,a90:0,engagement:"Power user"},
+  {email:"jtaylor2@tollbrothers.com",name:"Justin Taylor",company:"Toll Brothers Seattle",gen:194,exp:6,fail:33,first:"2025-05-14",last:"2025-08-14",a30:0,a60:0,a90:0,engagement:"Power user"},
+  {email:"mmoazen@drhorton.com",name:"Mehdi Moazen",company:"D.R. Horton, Cincinnati",gen:190,exp:2,fail:25,first:"2025-07-24",last:"2025-08-06",a30:0,a60:0,a90:0,engagement:"Power user"},
+  {email:"skirk@pulte.com",name:"Sean Kirk",company:"Pulte Homes",gen:181,exp:17,fail:9,first:"2025-06-27",last:"2026-04-10",a30:1,a60:1,a90:1,engagement:"Power user"},
+  {email:"djmanning@drhorton.com",name:"Daniel MANNING-ERPS",company:"D.R. Horton, Northeast Tennessee",gen:170,exp:9,fail:0,first:"2026-01-30",last:"2026-04-09",a30:1,a60:1,a90:1,engagement:"Power user"},
+  {email:"jkchan@drhorton.com",name:"Jacqueline Chan",company:"D.R. Horton Bay Area",gen:154,exp:0,fail:0,first:"2026-02-10",last:"2026-02-24",a30:0,a60:1,a90:1,engagement:"Active"},
+  {email:"bchiu@drhorton.com",name:"Bonnie Chiu",company:"D.R. Horton Bay Area",gen:150,exp:11,fail:1,first:"2026-02-10",last:"2026-03-17",a30:1,a60:1,a90:1,engagement:"Power user"},
+  {email:"ktmickiewicz@drhorton.com",name:"Kyle Mickiewicz",company:"D.R. Horton Bay Area",gen:142,exp:6,fail:1,first:"2026-02-11",last:"2026-04-02",a30:1,a60:1,a90:1,engagement:"Power user"},
+  {email:"andrewr@mjsinvestors.com",name:"Andrew Rockwll",company:"MJS Investors",gen:142,exp:0,fail:33,first:"2025-06-17",last:"2025-06-24",a30:0,a60:0,a90:0,engagement:"Active"},
+  {email:"sperezramirez@mungo.com",name:"Santos Perez Ramirez",company:"Mungo Homes",gen:141,exp:23,fail:3,first:"2025-05-15",last:"2026-01-14",a30:0,a60:0,a90:0,engagement:"Power user"},
+  {email:"mark.gardiner@yourarborhome.com",name:"Mark Gardiner",company:"Arbor Homes - Columbus ",gen:139,exp:2,fail:0,first:"2025-10-16",last:"2026-04-13",a30:1,a60:1,a90:1,engagement:"Power user"},
+  {email:"michaelkritzman@corespaces.com",name:"Michael Kritzman",company:"Core Spaces",gen:128,exp:5,fail:4,first:"2026-02-23",last:"2026-03-06",a30:0,a60:1,a90:1,engagement:"Power user"},
+  {email:"amorman@smithdouglas.com",name:"Adam Morman",company:"Smith Douglas Homes - Charlotte",gen:121,exp:0,fail:9,first:"2025-05-19",last:"2025-07-23",a30:0,a60:0,a90:0,engagement:"Active"},
+  {email:"mruditsky@longbuilthomes.com",name:"Max Ruditsky",company:"Long Built Homes New Bedford",gen:114,exp:1,fail:5,first:"2025-06-30",last:"2025-07-03",a30:0,a60:0,a90:0,engagement:"Power user"},
+  {email:"jmarches@nvrinc.com",name:"John Marchessault",company:"NVR - Washington West",gen:110,exp:0,fail:2,first:"2025-07-25",last:"2025-12-04",a30:0,a60:0,a90:0,engagement:"Active"},
+  {email:"aaron.carew@yourarborhome.com",name:"Aaron Carew",company:"Arbor Homes - Columbus ",gen:108,exp:1,fail:0,first:"2025-10-16",last:"2026-04-15",a30:1,a60:1,a90:1,engagement:"Power user"},
+  {email:"tjderylak@drhorton.com",name:"Tim Derylak",company:"D.R. Horton Charlotte NC ",gen:105,exp:5,fail:9,first:"2026-03-09",last:"2026-04-15",a30:1,a60:1,a90:1,engagement:"Power user"},
+  {email:"aaron@summithomeskc.com",name:"Aaron Young",company:"Summit Homes - Kansas City ",gen:105,exp:2,fail:3,first:"2026-02-04",last:"2026-04-13",a30:1,a60:1,a90:1,engagement:"Power user"},
+  {email:"aknarwal@drhorton.com",name:"Aman Narwal",company:"DR Horton",gen:104,exp:3,fail:24,first:"2025-06-26",last:"2025-07-11",a30:0,a60:0,a90:0,engagement:"Power user"},
+  {email:"michael.haas@elitebuilthomes.com",name:"Michael Haas",company:"Arbor Homes - Louisville",gen:95,exp:15,fail:0,first:"2025-10-15",last:"2026-04-03",a30:1,a60:1,a90:1,engagement:"Power user"},
+  {email:"achang@tollbrothers.com",name:"Austin Chang",company:"Toll Brothers Seattle",gen:94,exp:27,fail:11,first:"2025-08-15",last:"2025-09-26",a30:0,a60:0,a90:0,engagement:"Power user"},
+  {email:"bwilkens@mihomes.com",name:"Brent Wilkens",company:"M/I Homes Cincinnati",gen:89,exp:1,fail:3,first:"2025-09-15",last:"2026-01-20",a30:0,a60:0,a90:1,engagement:"Power user"},
+  {email:"semcconnell@drhorton.com",name:"Shane McConnell",company:"DR Horton",gen:89,exp:4,fail:0,first:"2025-09-15",last:"2026-03-17",a30:1,a60:1,a90:1,engagement:"Power user"},
+  {email:"takarski@drhorton.com",name:"Troy Karski",company:"DRH",gen:85,exp:3,fail:0,first:"2026-03-10",last:"2026-04-15",a30:1,a60:1,a90:1,engagement:"Power user"},
+  {email:"hdame@drhorton.com",name:"Hannah Dame",company:"DR Horton",gen:85,exp:17,fail:17,first:"2025-06-17",last:"2025-06-25",a30:0,a60:0,a90:0,engagement:"Power user"},
+  {email:"moustafa@jrrealestatellc.com",name:"Moustafa Qaddora",company:"JR Real Estate Group",gen:83,exp:0,fail:21,first:"2025-07-15",last:"2025-10-15",a30:0,a60:0,a90:0,engagement:"Active"},
+  {email:"jcolton@tollbrothers.com",name:"JP Colton",company:"Toll Brothers - Central Florida",gen:80,exp:1,fail:18,first:"2025-07-25",last:"2026-04-08",a30:1,a60:1,a90:1,engagement:"Power user"},
+  {email:"asnarwal@drhorton.com",name:"Akash Narwal",company:"DR Horton",gen:75,exp:1,fail:9,first:"2025-06-27",last:"2025-07-10",a30:0,a60:0,a90:0,engagement:"Power user"},
+  {email:"calvin.martin@shus.com",name:"calvin Martin",company:"Richmond American Phoenix",gen:75,exp:5,fail:0,first:"2026-02-17",last:"2026-02-19",a30:0,a60:1,a90:1,engagement:"Power user"},
+  {email:"mholdship@68ventures.com",name:"Michael Holdship",company:"68 Ventures",gen:67,exp:2,fail:7,first:"2025-07-23",last:"2025-07-23",a30:0,a60:0,a90:0,engagement:"Power user"},
+  {email:"peyton.carroll@pultegroup.com",name:"Peyton Carroll",company:"Pulte Homes - Indianapolis",gen:67,exp:0,fail:36,first:"2025-07-14",last:"2025-07-15",a30:0,a60:0,a90:0,engagement:"Active"},
+  {email:"rex.ramage@pultegroup.com",name:"Rex Ramage",company:"Pulte Homes - Indianapolis",gen:63,exp:4,fail:6,first:"2025-07-14",last:"2025-07-18",a30:0,a60:0,a90:0,engagement:"Power user"},
+  {email:"kprevoznak@mungo.com",name:"Kippy Prevoznak",company:"Mungo Homes",gen:51,exp:0,fail:0,first:"2025-10-24",last:"2025-10-24",a30:0,a60:0,a90:0,engagement:"Active"},
+  {email:"chase.muhlbaier@yourarborhome.com",name:"Chase Muhlbaier",company:"Arbor Homes - Columbus ",gen:51,exp:1,fail:0,first:"2025-10-16",last:"2026-04-14",a30:1,a60:1,a90:1,engagement:"Power user"},
+  {email:"mcote@khov.com",name:"Matthew Cote",company:"K. Hovnanian - Mid-Atlantic Division",gen:47,exp:2,fail:4,first:"2025-07-17",last:"2025-07-17",a30:0,a60:0,a90:0,engagement:"Power user"},
+  {email:"bryan.muddiman@ashtonwoods.com",name:"Bryan Muddiman",company:"Ashton Woods Homes, Alpharetta",gen:45,exp:0,fail:0,first:"2025-07-23",last:"2026-03-17",a30:1,a60:1,a90:1,engagement:"Active"},
+  {email:"sebastien.marsan@pultegroup.com",name:"Sebastien Marsan",company:"Pulte Homes",gen:44,exp:4,fail:2,first:"2025-06-27",last:"2025-08-07",a30:0,a60:0,a90:0,engagement:"Power user"},
+  {email:"dsinger@bgeinc.com",name:"Donald Le",company:"BGE Inc.",gen:43,exp:8,fail:8,first:"2025-08-22",last:"2025-08-22",a30:0,a60:0,a90:0,engagement:"Power user"},
+  {email:"vincent.esposito@howardhughes.com",name:"Vincent Esposito",company:"HHC Corp.",gen:43,exp:1,fail:1,first:"2025-09-29",last:"2025-11-10",a30:0,a60:0,a90:0,engagement:"Power user"},
+  {email:"ryan.rogers@beazer.com",name:"Ryan Rogers",company:"Beazer Homes - Sacramento",gen:41,exp:3,fail:6,first:"2025-08-18",last:"2025-10-02",a30:0,a60:0,a90:0,engagement:"Power user"},
+  {email:"april.chapman@howardhughes.com",name:"April Chapman",company:"HHC Corp.",gen:39,exp:0,fail:1,first:"2025-09-12",last:"2026-01-07",a30:0,a60:0,a90:0,engagement:"Active"},
+  {email:"bmahon@khov.com",name:"walton mahon",company:"K. Hovnanian - Mid-Atlantic Division",gen:38,exp:0,fail:27,first:"2025-07-17",last:"2025-07-18",a30:0,a60:0,a90:0,engagement:"Active"},
+  {email:"twvaughan@drhorton.com",name:"Tom Vaughan",company:"D.R. Horton Annapolis",gen:36,exp:3,fail:0,first:"2026-02-27",last:"2026-04-01",a30:1,a60:1,a90:1,engagement:"Power user"},
+  {email:"sean.bailey@pultegroup.com",name:"Sean Bailey",company:"Pulte Homes",gen:35,exp:0,fail:10,first:"2025-06-30",last:"2025-07-25",a30:0,a60:0,a90:0,engagement:"Active"},
+  {email:"kjmunoz@drhorton.com",name:"Katy Munoz",company:"D.R. Horton Bay Area",gen:35,exp:1,fail:2,first:"2025-08-15",last:"2026-02-10",a30:0,a60:0,a90:1,engagement:"Power user"},
+  {email:"cokeefe@tollbrothers.com",name:"Coleen O'Keefe",company:"Toll Brothers - Central Florida",gen:34,exp:0,fail:1,first:"2025-07-29",last:"2026-04-08",a30:1,a60:1,a90:1,engagement:"Active"},
+  {email:"mlinger@dreeshomes.com",name:"Mark Linger",company:"Drees Homes, Cleveland/Northeast Ohio",gen:34,exp:2,fail:0,first:"2026-04-07",last:"2026-04-09",a30:1,a60:1,a90:1,engagement:"Power user"},
+  {email:"welchd@etminc.com",name:"Daniel G Welch",company:"England-Thims & Miller",gen:34,exp:0,fail:3,first:"2025-08-18",last:"2025-08-18",a30:0,a60:0,a90:0,engagement:"Active"},
+  {email:"jbonnell@drhorton.com",name:"Jamie Bonnell",company:"D.R. Horton, Chicago",gen:32,exp:2,fail:2,first:"2025-06-19",last:"2025-06-26",a30:0,a60:0,a90:0,engagement:"Power user"},
+  {email:"christopher.cleary@pultegroup.com",name:"Chris Cleary",company:"Pulte Homes",gen:32,exp:8,fail:1,first:"2025-06-30",last:"2026-02-10",a30:0,a60:0,a90:1,engagement:"Power user"},
+  {email:"laurahaywood@forestar.com",name:"Laura Haywood",company:"Forestar Raleigh",gen:32,exp:1,fail:0,first:"2025-07-25",last:"2025-08-13",a30:0,a60:0,a90:0,engagement:"Power user"},
+  {email:"joshfornwalt@forestar.com",name:"Josh Fornwalt",company:"Forestar Mid-Atlantic",gen:27,exp:0,fail:21,first:"2025-05-21",last:"2025-05-27",a30:0,a60:0,a90:0,engagement:"Active"},
+  {email:"saplummer@drhorton.com",name:"Scott Plummer",company:"D.R. Horton, Birmingham ",gen:26,exp:0,fail:7,first:"2025-07-01",last:"2025-07-02",a30:0,a60:0,a90:0,engagement:"Active"},
+  {email:"ngadhok@tncdev.com",name:"Nipun Gadhok",company:"The Nehemiah Company",gen:25,exp:2,fail:0,first:"2025-08-06",last:"2025-09-03",a30:0,a60:0,a90:0,engagement:"Power user"},
+  {email:"mmonahan@drbgroup.com",name:"Matthew Monahan",company:"DRB Group",gen:25,exp:0,fail:0,first:"2025-09-15",last:"2025-09-18",a30:0,a60:0,a90:0,engagement:"Active"},
+  {email:"mbowles@lmssi.com",name:"Mark Bowles",company:"Wakefield Development",gen:24,exp:2,fail:4,first:"2026-04-01",last:"2026-04-14",a30:1,a60:1,a90:1,engagement:"Power user"},
+  {email:"jfrancis@mihomes.com",name:"Jason Francis",company:"M/I Homes Columbus",gen:23,exp:1,fail:7,first:"2025-07-03",last:"2025-07-10",a30:0,a60:0,a90:0,engagement:"Power user"},
+  {email:"kkopp@drhorton.com",name:"Kevin Kopp",company:"DR Horton",gen:23,exp:0,fail:6,first:"2025-06-17",last:"2025-06-17",a30:0,a60:0,a90:0,engagement:"Active"},
+  {email:"john.wolf@nnhomes.com",name:"John Wolf",company:"Northern Nevada Homes",gen:22,exp:1,fail:0,first:"2026-03-05",last:"2026-03-06",a30:0,a60:1,a90:1,engagement:"Power user"},
+  {email:"tkrutka@sunesisprop.com",name:"Thomas Krutka",company:"Sunesis Properties",gen:21,exp:6,fail:0,first:"2025-07-21",last:"2025-07-28",a30:0,a60:0,a90:0,engagement:"Power user"},
+  {email:"mattm@corespaces.com",name:"Matt Monahon",company:"Core Spaces",gen:20,exp:0,fail:1,first:"2026-03-27",last:"2026-04-09",a30:1,a60:1,a90:1,engagement:"Active"},
+  {email:"aghrist@khov.com",name:"Adam Ghrist",company:"K. Hovnanian - Mid-Atlantic Division",gen:18,exp:1,fail:7,first:"2025-07-17",last:"2025-07-17",a30:0,a60:0,a90:0,engagement:"Power user"},
+  {email:"rccarino@drhorton.com",name:"Richelle Carino",company:"DR Horton",gen:18,exp:0,fail:5,first:"2025-06-26",last:"2025-07-09",a30:0,a60:0,a90:0,engagement:"Active"},
+  {email:"nicolas.barcos@howardhughes.com",name:"Nicolas Barcos",company:"Howard Hughes Nevada",gen:17,exp:0,fail:0,first:"2025-09-29",last:"2026-02-05",a30:0,a60:0,a90:1,engagement:"Active"},
+  {email:"bradwilliford@forestar.com",name:"Brad Williford",company:"Forestar - Carolinas East",gen:16,exp:0,fail:0,first:"2025-07-25",last:"2025-07-25",a30:0,a60:0,a90:0,engagement:"Active"},
+  {email:"james.maher@elitebuilthomes.com",name:"James Maher",company:"Arbor Homes - Louisville",gen:16,exp:1,fail:0,first:"2026-02-10",last:"2026-02-25",a30:0,a60:1,a90:1,engagement:"Power user"},
+  {email:"cjones@randrdev.com",name:"cameron jones",company:"R&R Development Group",gen:16,exp:0,fail:7,first:"2025-06-17",last:"2025-06-26",a30:0,a60:0,a90:0,engagement:"Active"},
+  {email:"brittney@lmssi.com",name:"Brittney Willis",company:"Wakefield Development",gen:16,exp:0,fail:1,first:"2026-03-27",last:"2026-04-01",a30:1,a60:1,a90:1,engagement:"Active"},
+  {email:"mlake@drhorton.com",name:"Mason Lake",company:"D.R. Horton, Birmingham ",gen:15,exp:0,fail:6,first:"2025-06-23",last:"2025-07-22",a30:0,a60:0,a90:0,engagement:"Active"},
+  {email:"jfifer@gardenstreetcommunities.com",name:"John Fifer",company:"Garden Street Communities",gen:15,exp:0,fail:0,first:"2026-03-02",last:"2026-03-02",a30:0,a60:1,a90:1,engagement:"Active"},
+  {email:"sgalle@drhorton.com",name:"Sam Galle",company:"D.R. Horton, Cincinnati",gen:15,exp:0,fail:3,first:"2025-07-24",last:"2025-08-06",a30:0,a60:0,a90:0,engagement:"Active"},
+  {email:"cblanks@ryanhomes.com",name:"Charles Blanks",company:"NVR - Reston",gen:14,exp:0,fail:12,first:"2025-07-17",last:"2025-07-17",a30:0,a60:0,a90:0,engagement:"Active"},
+  {email:"cafunkhouser@drhorton.com",name:"Chris Funkhouser",company:"D.R. Horton, Chicago",gen:13,exp:0,fail:0,first:"2026-02-10",last:"2026-02-24",a30:0,a60:1,a90:1,engagement:"Active"},
+  {email:"sebastien.ressler@pultegroup.com",name:"Sebastien Ressler",company:"Pulte Homes",gen:13,exp:1,fail:3,first:"2025-07-18",last:"2025-07-18",a30:0,a60:0,a90:0,engagement:"Power user"},
+  {email:"jclark@drbgroup.com",name:"Justin Clark",company:"DRB Group",gen:12,exp:0,fail:0,first:"2025-09-11",last:"2025-10-08",a30:0,a60:0,a90:0,engagement:"Active"},
+  {email:"clarkr@etminc.com",name:"Ryan Clark",company:"England-Thims & Miller",gen:11,exp:1,fail:0,first:"2025-08-18",last:"2025-09-03",a30:0,a60:0,a90:0,engagement:"Power user"},
+  {email:"alockett@kbhome.com",name:"Alex Lockett",company:"KB Home, Denver",gen:11,exp:0,fail:0,first:"2025-12-04",last:"2026-02-19",a30:0,a60:1,a90:1,engagement:"Active"},
+  {email:"luke.wissmann@beazer.com",name:"Luke Wissmann",company:"Beazer Homes - Sacramento",gen:11,exp:0,fail:0,first:"2025-08-18",last:"2025-08-18",a30:0,a60:0,a90:0,engagement:"Active"},
+  {email:"mstoops@lja.com",name:"Matt Stoops",company:"LJA Planning - Houston",gen:9,exp:1,fail:0,first:"2025-10-23",last:"2025-10-23",a30:0,a60:0,a90:0,engagement:"Power user"},
+  {email:"mwhitlock@mungo.com",name:"Mike Whitlock",company:"Mungo Homes - Mechanicsville",gen:8,exp:0,fail:0,first:"2025-07-14",last:"2025-07-28",a30:0,a60:0,a90:0,engagement:"Active"},
+  {email:"rob.fitzgerald@nnhomes.com",name:"Robert Fitzgerald",company:"Northern Nevada Homes",gen:8,exp:0,fail:1,first:"2026-03-06",last:"2026-03-07",a30:0,a60:1,a90:1,engagement:"Active"},
+  {email:"tfolden@statesonhomes.com",name:"Travis Folden",company:"Stateson Homes",gen:7,exp:2,fail:0,first:"2026-02-06",last:"2026-02-16",a30:0,a60:1,a90:1,engagement:"Power user"},
+  {email:"dnichols@nvrinc.com",name:"David Nichols",company:"NVR - Reston",gen:7,exp:1,fail:0,first:"2025-07-17",last:"2025-07-17",a30:0,a60:0,a90:0,engagement:"Power user"},
+  {email:"jbrown@mihomes.com",name:"Jason Brown",company:"M/I Homes Cincinnati",gen:7,exp:2,fail:0,first:"2025-11-03",last:"2026-01-29",a30:0,a60:0,a90:1,engagement:"Power user"},
+  {email:"saif@jrrealestatellc.com",name:"Saif Rahman",company:"JR Real Estate Group",gen:7,exp:0,fail:4,first:"2025-07-15",last:"2025-07-15",a30:0,a60:0,a90:0,engagement:"Active"},
+  {email:"ahall@tollbrothers.com",name:"Andrew Hall",company:"Toll Brothers - Central Florida",gen:5,exp:0,fail:2,first:"2025-07-28",last:"2026-02-09",a30:0,a60:0,a90:1,engagement:"Active"},
+  {email:"speck@mihomes.com",name:"Steve Peck",company:"M/I Homes Columbus",gen:5,exp:1,fail:3,first:"2025-07-03",last:"2025-07-16",a30:0,a60:0,a90:0,engagement:"Power user"},
+  {email:"jrodrigues1@drhorton.com",name:"Jake Rodrigues",company:"D.R. Horton Bay Area",gen:4,exp:0,fail:0,first:"2026-02-12",last:"2026-02-24",a30:0,a60:1,a90:1,engagement:"Active"},
+  {email:"david.stollman@centurycommunities.com",name:"David Stollman",company:"Century Complete - Midwest South - Louisville/ Central Kentucky",gen:4,exp:0,fail:0,first:"2025-06-30",last:"2025-06-30",a30:0,a60:0,a90:0,engagement:"Active"},
+  {email:"mike@lmssi.com",name:"Mike Baust",company:"Wakefield Development",gen:4,exp:1,fail:0,first:"2026-03-27",last:"2026-03-30",a30:1,a60:1,a90:1,engagement:"Power user"},
+  {email:"emma@jrrealestatellc.com",name:"Emma Prosser",company:"JR Real Estate Group",gen:4,exp:0,fail:2,first:"2025-07-15",last:"2025-07-15",a30:0,a60:0,a90:0,engagement:"Active"},
+  {email:"brian.henning@yourarborhome.com",name:"Brian Henning",company:"Arbor Homes - Cincinnati",gen:3,exp:0,fail:0,first:"2025-10-15",last:"2026-04-14",a30:1,a60:1,a90:1,engagement:"Active"},
+  {email:"matthewdorsey@drbgroup.com",name:"Matthew Dorsey",company:"DRB Group Washington West",gen:3,exp:0,fail:0,first:"2025-09-15",last:"2025-11-17",a30:0,a60:0,a90:0,engagement:"Active"},
+  {email:"gsailor@nvrinc.com",name:"Greg Sailor",company:"NVR - Reston",gen:3,exp:0,fail:2,first:"2025-07-17",last:"2025-07-17",a30:0,a60:0,a90:0,engagement:"Active"},
+  {email:"michaellinsenmeyer@forestar.com",name:"Michael Linsenmeyer",company:"Forestar Raleigh",gen:3,exp:0,fail:0,first:"2025-08-01",last:"2025-08-13",a30:0,a60:0,a90:0,engagement:"Active"},
+  {email:"laurenhadley@forestar.com",name:"Lauren Hadley",company:"Forestar Raleigh",gen:3,exp:0,fail:0,first:"2025-07-25",last:"2025-07-25",a30:0,a60:0,a90:0,engagement:"Active"},
+  {email:"risakson@68ventures.com",name:"Robert Isakson",company:"68 Ventures",gen:3,exp:0,fail:0,first:"2025-07-23",last:"2025-07-23",a30:0,a60:0,a90:0,engagement:"Active"},
+  {email:"mkhawks@kbhome.com",name:"Megan Hawks",company:"KB Home, Denver",gen:3,exp:0,fail:0,first:"2025-12-04",last:"2026-02-19",a30:0,a60:1,a90:1,engagement:"Active"},
+  {email:"ewall@dreeshomes.com",name:"Evan Wall",company:"Drees Homes, Cleveland/Northeast Ohio",gen:3,exp:0,fail:0,first:"2026-04-07",last:"2026-04-07",a30:1,a60:1,a90:1,engagement:"Active"},
+  {email:"mlkrummick@drhorton.com",name:"MATT KRUMMICK",company:"D.R. Horton, Chicago",gen:3,exp:0,fail:0,first:"2025-06-19",last:"2025-06-19",a30:0,a60:0,a90:0,engagement:"Active"},
+  {email:"mkritzman@corespaces.com",name:"Michael Krizman",company:"Core Spaces",gen:2,exp:0,fail:0,first:"2026-02-24",last:"2026-04-09",a30:1,a60:1,a90:1,engagement:"Active"},
+  {email:"renee.cousins@hillwood.com",name:"Renee Cousins",company:"Hillwood Communities",gen:2,exp:0,fail:0,first:"2026-04-01",last:"2026-04-01",a30:1,a60:1,a90:1,engagement:"Active"},
+  {email:"selliott@randrdev.com",name:"Seth Elliott",company:"R&R Development Group",gen:2,exp:0,fail:0,first:"2025-06-17",last:"2025-06-17",a30:0,a60:0,a90:0,engagement:"Active"},
+  {email:"rlanham@nvrinc.com",name:"Richard Lanham",company:"NVR - Reston",gen:1,exp:0,fail:1,first:"2025-07-17",last:"2025-07-17",a30:0,a60:0,a90:0,engagement:"Active"},
+  {email:"mdiefenb@nvrinc.com",name:"Michael Diefenbacher",company:"NVR Tampa",gen:1,exp:0,fail:0,first:"2025-07-23",last:"2025-07-28",a30:0,a60:0,a90:0,engagement:"Active"},
+  {email:"mrizer@khov.com",name:"Martin Rizer",company:"KHov",gen:1,exp:0,fail:0,first:"2025-07-17",last:"2025-07-17",a30:0,a60:0,a90:0,engagement:"Active"},
+  {email:"cole@southern-acres.com",name:"Cole Sellazzo",company:"Southern Acres",gen:0,exp:0,fail:0,first:"2026-04-01",last:"2026-04-02",a30:1,a60:1,a90:1,engagement:"No generations"},
+  {email:"inna.miller@beazer.com",name:"Inna Miller",company:"Beazer Homes - Sacramento",gen:0,exp:0,fail:0,first:"2025-08-18",last:"2026-03-19",a30:1,a60:1,a90:1,engagement:"No generations"},
+  {email:"blaine.davis@ronningcompanies.com",name:"Blaine Davis",company:"Ronning Company",gen:0,exp:0,fail:0,first:"2026-04-01",last:"2026-04-01",a30:1,a60:1,a90:1,engagement:"No generations"},
+  {email:"manirij626@nyspring.com",name:"(unknown)",company:"\u2014",gen:0,exp:0,fail:0,first:"2026-04-07",last:"2026-04-07",a30:1,a60:1,a90:1,engagement:"No generations"},
+  {email:"nemab53719@bpotogo.com",name:"(unknown)",company:"\u2014",gen:0,exp:0,fail:0,first:"2026-04-07",last:"2026-04-13",a30:1,a60:1,a90:1,engagement:"No generations"},
+  {email:"adam@jrrealestatellc.com",name:"Adam Nelson",company:"JR Real Estate Group",gen:0,exp:0,fail:0,first:"2025-07-15",last:"2025-07-15",a30:0,a60:0,a90:0,engagement:"No generations"},
+  {email:"melissa.garrard@pultegroup.com",name:"Melissa Garrard",company:"Pulte Homes - Indianapolis",gen:0,exp:0,fail:0,first:"2025-07-14",last:"2025-07-18",a30:0,a60:0,a90:0,engagement:"No generations"},
+  {email:"trent.walker@hillwood.com",name:"Trent Walker",company:"Hillwood Communities",gen:0,exp:0,fail:0,first:"2026-04-01",last:"2026-04-01",a30:1,a60:1,a90:1,engagement:"No generations"},
+  {email:"tatebo1141@bmoar.com",name:"(unknown)",company:"\u2014",gen:0,exp:0,fail:0,first:"2026-04-14",last:"2026-04-14",a30:1,a60:1,a90:1,engagement:"No generations"},
+  {email:"kamckenney@drhorton.com",name:"Kyle McKenney",company:"DR Horton",gen:0,exp:0,fail:0,first:"2025-06-26",last:"2025-08-21",a30:0,a60:0,a90:0,engagement:"No generations"},
+  {email:"donnacrowder@forestar.com",name:"Donna Crowder",company:"Forestar Raleigh",gen:0,exp:0,fail:0,first:"2025-07-25",last:"2025-08-25",a30:0,a60:0,a90:0,engagement:"No generations"},
+  {email:"jshelor@statesonhomes.com",name:"John Shelor",company:"Stateson Homes",gen:0,exp:0,fail:0,first:"2026-02-16",last:"2026-02-16",a30:0,a60:1,a90:1,engagement:"No generations"},
+  {email:"giannapaoli@vt.edu",name:"Gianna Paoli",company:"JR Real Estate Group",gen:0,exp:0,fail:0,first:"2025-07-15",last:"2025-07-15",a30:0,a60:0,a90:0,engagement:"No generations"},
+  {email:"maleia.storum@pultegroup.com",name:"Maleia Smiferguso",company:"Pulte Homes - Orlando",gen:0,exp:0,fail:0,first:"2025-07-21",last:"2025-07-21",a30:0,a60:0,a90:0,engagement:"No generations"},
+  {email:"bledsoeg@etminc.com",name:"Grant Bledsoe",company:"England-Thims & Miller",gen:0,exp:0,fail:0,first:"2025-11-18",last:"2025-11-18",a30:0,a60:0,a90:0,engagement:"No generations"},
+  {email:"rokose5394@sskaid.com",name:"(unknown)",company:"\u2014",gen:0,exp:0,fail:0,first:"2026-04-13",last:"2026-04-13",a30:1,a60:1,a90:1,engagement:"No generations"},
+  {email:"vexapiy244@tatefarm.com",name:"(unknown)",company:"\u2014",gen:0,exp:0,fail:0,first:"2026-04-14",last:"2026-04-14",a30:1,a60:1,a90:1,engagement:"No generations"},
+  {email:"tyrone.rinehart@yourarborhome.com",name:"Ty Rinehart",company:"Arbor Homes - Indianapolis",gen:0,exp:2,fail:0,first:"2025-10-16",last:"2026-01-16",a30:0,a60:0,a90:1,engagement:"No generations"},
+  {email:"jwest@mihomes.com",name:"Joel West",company:"M/I Homes Columbus",gen:0,exp:0,fail:0,first:"2025-07-17",last:"2025-07-17",a30:0,a60:0,a90:0,engagement:"No generations"},
+  {email:"rsfitzgerald@drhorton.com",name:"Robert Fitzgerald",company:"D.R. Horton Tampa",gen:0,exp:0,fail:0,first:"2025-06-26",last:"2025-06-26",a30:0,a60:0,a90:0,engagement:"No generations"},
+  {email:"hmgrant@drhorton.com",name:"Hannah Grant",company:"D.R. Horton, Birmingham ",gen:0,exp:0,fail:0,first:"2025-06-26",last:"2025-06-26",a30:0,a60:0,a90:0,engagement:"No generations"},
+  {email:"prcook@drhorton.com",name:"Patrick Cook",company:"D.R. Horton, Chicago",gen:0,exp:0,fail:0,first:"2025-06-19",last:"2025-06-19",a30:0,a60:0,a90:0,engagement:"No generations"},
+  {email:"sikic46664@bpotogo.com",name:"(unknown)",company:"\u2014",gen:0,exp:0,fail:0,first:"2026-04-06",last:"2026-04-07",a30:1,a60:1,a90:1,engagement:"No generations"},
+  {email:"matt@schnickedevelopmentgroup.com",name:"Matthew Gasotn",company:"schnicke development group",gen:0,exp:0,fail:0,first:"2026-04-14",last:"2026-04-14",a30:1,a60:1,a90:1,engagement:"No generations"},
+  {email:"lia.diaz@pultegroup.com",name:"Lia Diaz",company:"Pulte Homes",gen:0,exp:0,fail:0,first:"2025-06-27",last:"2025-06-27",a30:0,a60:0,a90:0,engagement:"No generations"},
+  {email:"cagouge@drhorton.com",name:"Caleb Gouge",company:"D.R. Horton, Northeast Tennessee",gen:0,exp:0,fail:0,first:"2025-09-16",last:"2025-09-16",a30:0,a60:0,a90:0,engagement:"No generations"},
+  {email:"gspring@lja.com",name:"Gabby Spring",company:"LJA Planning - Houston",gen:0,exp:0,fail:0,first:"2025-10-23",last:"2025-11-03",a30:0,a60:0,a90:0,engagement:"No generations"},
+  {email:"hasicd@etminc.com",name:"Demir Hasic",company:"England-Thims & Miller",gen:0,exp:0,fail:0,first:"2025-08-12",last:"2025-08-21",a30:0,a60:0,a90:0,engagement:"No generations"},
+  {email:"mclaro@drhorton.com",name:"Michael Claro",company:"D.R. Horton Corona",gen:0,exp:0,fail:0,first:"2026-02-11",last:"2026-02-11",a30:0,a60:0,a90:1,engagement:"No generations"},
+  {email:"adam.smith@grea.com",name:"Adam Smith",company:"GREA",gen:0,exp:0,fail:0,first:"2025-10-31",last:"2025-10-31",a30:0,a60:0,a90:0,engagement:"No generations"},
+  {email:"morradre@corespaces.com",name:"Mason Orradre",company:"Core Spaces",gen:0,exp:0,fail:0,first:"2026-03-27",last:"2026-03-27",a30:1,a60:1,a90:1,engagement:"No generations"},
+  {email:"mark.castelli@yourarborhome.com",name:"Mark Castelli",company:"Arbor Homes - Indianapolis",gen:0,exp:0,fail:0,first:"2025-10-09",last:"2025-10-09",a30:0,a60:0,a90:0,engagement:"No generations"},
+  {email:"bexay21728@dwseal.com",name:"(unknown)",company:"\u2014",gen:0,exp:0,fail:0,first:"2026-04-14",last:"2026-04-14",a30:1,a60:1,a90:1,engagement:"No generations"},
+  {email:"dofaf83318@bmoar.com",name:"(unknown)",company:"\u2014",gen:0,exp:0,fail:0,first:"2026-04-14",last:"2026-04-15",a30:1,a60:1,a90:1,engagement:"No generations"},
+  {email:"dbowersett@tollbrothers.com",name:"Dustin Bowersett",company:"Toll Brothers - Central Florida",gen:0,exp:0,fail:0,first:"2025-08-06",last:"2025-08-06",a30:0,a60:0,a90:0,engagement:"No generations"},
+  {email:"cedemetreos@drhorton.com",name:"Corine Demetreos",company:"DR Horton",gen:0,exp:0,fail:0,first:"2025-06-26",last:"2025-06-26",a30:0,a60:0,a90:0,engagement:"No generations"},
+  {email:"serena.turke@pultegroup.com",name:"serena turke",company:"Pulte Homes",gen:0,exp:0,fail:0,first:"2025-10-06",last:"2025-10-06",a30:0,a60:0,a90:0,engagement:"No generations"}
 ];
 
 // Filter out internal/test accounts
-const INTERNAL = ['traceair','demo eng','test account','karumi','gmail.com'];
+const INTERNAL = ['traceair','demo','karumi','gmail.com'];
 const USERS = USERS_RAW.filter(u =>
   !INTERNAL.some(k => (u.company||'').toLowerCase().includes(k) ||
                        (u.email||'').split('@')[1]?.includes('gmail'))
@@ -415,8 +538,14 @@ function filterDaily(days) {
 }
 
 function filterUsers(days) {
-  const cut = cutoffDate(days);
-  return USERS.filter(u => u.last >= cut);
+  const key = days <= 30 ? 'a30' : days <= 60 ? 'a60' : 'a90';
+  return USERS.filter(u => u[key] === 1);
+}
+
+let showAllUsers = true;
+
+function getTableUsers(days) {
+  return showAllUsers ? USERS : filterUsers(days);
 }
 
 function daysDiff(dateStr) {
@@ -425,11 +554,12 @@ function daysDiff(dateStr) {
   return Math.floor((today - d) / 86400000);
 }
 
-function engagementBadge(gen) {
-  if (gen >= 200) return '<span class="badge badge-high">Power</span>';
-  if (gen >= 50)  return '<span class="badge badge-mid">Regular</span>';
-  if (gen >= 1)   return '<span class="badge badge-low">Casual</span>';
-  return '<span class="badge badge-new">Viewer</span>';
+function engagementBadge(u) {
+  const e = u.engagement || '';
+  if (e === 'Power user')      return '<span class="badge badge-high">Power</span>';
+  if (e === 'Active')          return '<span class="badge badge-mid">Active</span>';
+  if (e === 'No generations')  return '<span class="badge badge-low">No gen</span>';
+  return '<span class="badge badge-new">Viewed</span>';
 }
 
 // ─── UPDATE EVERYTHING ────────────────────────────────────────────────────────
@@ -452,18 +582,22 @@ function update(days) {
   const failRate = totalGen > 0 ? ((totalFail / totalGen) * 100).toFixed(1) : '0.0';
 
   document.getElementById('kpi-users').textContent = uniqueUsers;
+  document.getElementById('kpi-users-sub').textContent = `active in last ${days} days`;
   document.getElementById('kpi-gen').textContent   = totalGen.toLocaleString();
   document.getElementById('kpi-gen-sub').textContent = `${avgGen} avg per active user`;
   document.getElementById('kpi-exp').textContent   = totalExp.toLocaleString();
   document.getElementById('kpi-exp-rate').textContent = `${expRate}% export rate`;
   document.getElementById('kpi-fail').textContent  = totalFail.toLocaleString();
   document.getElementById('kpi-fail-rate').textContent = `${failRate}% failure rate`;
+  document.getElementById('kpi-total').textContent  = USERS.length;
+  const adoptionPct = ((uniqueUsers / USERS.length) * 100).toFixed(0);
+  document.getElementById('kpi-adoption').textContent = `${adoptionPct}% active in period`;  
 
   updateTrendChart(daily);
   updateCompanyChart(users);
   updateTopUsersChart(users);
   updateEngagementChart(users);
-  renderTable(users);
+  renderTable(getTableUsers(days));
 }
 
 // ─── TREND CHART ─────────────────────────────────────────────────────────────
@@ -626,7 +760,7 @@ function renderTable(users) {
 
   const tbody = document.getElementById('userTableBody');
   if (filtered.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="8" class="no-results">No users found</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="9" class="no-results">No users found</td></tr>`;
     document.getElementById('pagination').innerHTML = '';
     return;
   }
@@ -635,13 +769,20 @@ function renderTable(users) {
     const diff = daysDiff(u.last);
     const lastCls = diff <= 7 ? 'last-seen-recent' : diff > 30 ? 'last-seen-old' : '';
     const exportRate = u.gen > 0 ? ((u.exp/u.gen)*100).toFixed(0)+'%' : '—';
-    return `<tr>
+    const aKey = activeDays <= 30 ? 'a30' : activeDays <= 60 ? 'a60' : 'a90';
+    const isActive = u[aKey] === 1;
+    const statusBadge = isActive
+      ? '<span class="badge" style="background:#d1fae5;color:#065f46">Active</span>'
+      : '<span class="badge" style="background:#f3f4f6;color:#9ca3af">Inactive</span>';
+    const rowStyle = !isActive ? ' style="opacity:0.55"' : '';
+    return `<tr${rowStyle}>
       <td><strong>${u.name}</strong><br><span style="color:#9ca3af;font-size:11px">${u.email}</span></td>
       <td>${u.company}</td>
       <td><strong>${u.gen.toLocaleString()}</strong></td>
       <td>${u.exp} <span class="export-rate">(${exportRate})</span></td>
-      <td>${u.fail > 0 ? `<span style="color:#ef4444">${u.fail}</span>` : u.fail}</td>
-      <td>${engagementBadge(u.gen)}</td>
+      <td>${u.fail > 0 ? '<span style="color:#ef4444">' + u.fail + '</span>' : u.fail}</td>
+      <td>${engagementBadge(u)}</td>
+      <td>${statusBadge}</td>
       <td style="color:#9ca3af">${u.first}</td>
       <td class="${lastCls}">${u.last}</td>
     </tr>`;
@@ -658,7 +799,7 @@ function renderTable(users) {
   pag.querySelectorAll('.page-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       currentPage = +btn.dataset.page;
-      renderTable(filterUsers(activeDays));
+      renderTable(getTableUsers(activeDays));
     });
   });
 }
@@ -687,14 +828,21 @@ document.querySelectorAll('th[data-col]').forEach(th => {
     document.querySelectorAll('th[data-col]').forEach(t => t.classList.remove('sorted'));
     th.classList.add('sorted');
     th.textContent = th.textContent.replace(/[↑↓]/, '') + (sortDir === -1 ? ' ↓' : ' ↑');
-    renderTable(filterUsers(activeDays));
+    renderTable(getTableUsers(activeDays));
   });
 });
 
 document.getElementById('searchInput').addEventListener('input', e => {
   searchQuery = e.target.value;
   currentPage = 1;
-  renderTable(filterUsers(activeDays));
+  renderTable(getTableUsers(activeDays));
+});
+
+// ─── SHOW ALL TOGGLE ─────────────────────────────────────────────────────────
+document.getElementById('showAllToggle').addEventListener('change', e => {
+  showAllUsers = e.target.checked;
+  currentPage = 1;
+  renderTable(getTableUsers(activeDays));
 });
 
 // ─── INIT ─────────────────────────────────────────────────────────────────────
